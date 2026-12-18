@@ -10,7 +10,7 @@ $base = $repo
 $name = 'Solitude'
 foreach ($part in @("$name.exe", "$($name)_Data", 'MonoBleedingEdge', 'UnityPlayer.dll', 'UnityCrashHandler64.exe', 'UnityCrashHandler32.exe')) {
     $item = Join-Path $base $part
-    if (Test-Path -LiteralPath $item) { Copy-Item -LiteralPath $item -Destination $preview.FullName -Recurse }
+    if (Test-Path -LiteralPath $item) { Copy-Item -LiteralPath $item -Destination $preview.FullName -Recurse -Force }
 }
 $managed = Join-Path $preview.FullName "$($name)_Data/Managed"
 $runtime = Join-Path $managed 'Assembly-CSharp.dll'
@@ -36,7 +36,8 @@ Move-Item -LiteralPath $runtime -Destination $clean
 Build-Scripts ($files + "$PSScriptRoot/PlayerSmoke.cs")
 $log = Join-Path $temp 'preview-player.log'
 $process = Start-Process -FilePath "$($preview.FullName)/$name.exe" -WorkingDirectory $preview.FullName -PassThru -ArgumentList @(
-    '-batchmode', '-nographics', '-noaudio', '-logFile', ('"{0}"' -f $log)
+    '-batchmode', '-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720',
+    '-logFile', ('"{0}"' -f $log)
 )
 $finished = $process.WaitForExit(90000)
 if (!$finished) { $process.Kill(); $process.WaitForExit() }
@@ -45,10 +46,11 @@ $lines = Get-Content -LiteralPath $log
 $errors = $lines | Select-String 'Exception:|error CS|could not load file or assembly|missing on a game object'
 if (!$finished -or $process.ExitCode -ne 0 -or $errors -or !($lines -match 'PLAYER_CHECK_OK')) {
     $errors | Select-Object -First 20
-    $lines | Select-Object -Last 75
+    $lines | Where-Object { $_ -notmatch 'SymType:|SymGetSymFromAddr64|^0x[0-9A-F]+' } | Select-Object -First 100
+    $lines | Select-Object -Last 10
     throw "O player não concluiu o teste, código $($process.ExitCode)."
 }
-$lines -match 'PLAYER_CHECK_OK'
+$lines -match 'PLAYER_CHECK_OK|Initialize engine version:|Renderer:'
 Move-Item -LiteralPath $clean -Destination $runtime -Force
 Remove-Item "$managed/Assembly-CSharp.pdb" -ErrorAction SilentlyContinue
 @"

@@ -25,8 +25,8 @@ public class LightSystem : MonoBehaviour
 
     void Update()
     {
-#if UNITY_STANDALONE
-        if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen = !Screen.fullScreen;
+#if UNITY_STANDALONE && !UNITY_EDITOR
+        MainMenu.CheckDisplayKey();
 #endif
         if (Input.GetKeyDown(KeyCode.Escape) && !IsGameOver) SetPaused(!paused);
         if (Input.GetKeyDown(KeyCode.R) && (paused || IsGameOver)) Restart();
