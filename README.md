@@ -24,7 +24,7 @@ Capturas da versão original de Solitude, publicada no [itch.io](https://beatriz
 - Indicador de autoestima, corações coletados e controles.
 - Luz e barra limitadas ao intervalo de 0 a 30, com atualização imediata após danos e coleta.
 - Correção do script de patrulha KeeperController: retorno ao ponto A, referências opcionais e pontos fixos no mundo. Esse script não está associado aos prefabs/cenas originais; a correção fica disponível para configurar novas patrulhas.
-- Cinco testes de regressão para autoestima, limites, dano e pausa.
+- Seis testes de regressão para autoestima, limites, dano e pausa.
 
 ## Abrir e jogar a versão melhorada
 
@@ -33,6 +33,8 @@ Capturas da versão original de Solitude, publicada no [itch.io](https://beatriz
 3. Aguarde a importação dos recursos.
 4. Abra **Assets/Scenes/Menu.unity** e clique em Play.
 5. Use **A/D ou setas** para mover, **Espaço** para pular e **Esc** para pausar. Na pausa ou derrota, **R** reinicia.
+
+Em telas de toque, segure uma seta e toque em **Pular** com outro dedo. Use **Pausar** no canto superior. Ao voltar de outro aplicativo, toque em **Continuar**. Na versão de computador, **F11** alterna a tela cheia.
 
 O objetivo e as artes originais foram preservados. Os corações recuperam autoestima; alcançar a saída leva ao final.
 

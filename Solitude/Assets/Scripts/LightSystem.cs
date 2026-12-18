@@ -25,6 +25,9 @@ public class LightSystem : MonoBehaviour
 
     void Update()
     {
+#if UNITY_STANDALONE
+        if (Input.GetKeyDown(KeyCode.F11)) Screen.fullScreen = !Screen.fullScreen;
+#endif
         if (Input.GetKeyDown(KeyCode.Escape) && !IsGameOver) SetPaused(!paused);
         if (Input.GetKeyDown(KeyCode.R) && (paused || IsGameOver)) Restart();
         if (paused || IsGameOver) return;
@@ -65,16 +68,32 @@ public class LightSystem : MonoBehaviour
 
     void SetPaused(bool value) { paused = value; Time.timeScale = value ? 0f : 1f; }
     void OnApplicationFocus(bool focused) { if (!focused && !IsGameOver) SetPaused(true); }
+    void OnApplicationPause(bool background) { if (background && !IsGameOver) SetPaused(true); }
     void OnDisable() { Time.timeScale = 1f; }
     void Restart() { Time.timeScale = 1f; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
 
     void OnGUI()
     {
-        GUI.Box(new Rect(12, 12, 290, 64), "Autoestima: " + Mathf.CeilToInt(totalTime) + " / " + maxTime +
-            "   |   Corações: " + hearts + "\nA/D ou setas: mover   •   Espaço: pular\nEsc: pausar");
-        if (!paused && !IsGameOver) return;
-        float width = Mathf.Min(360f, Screen.width - 24f);
-        GUILayout.BeginArea(new Rect((Screen.width - width) / 2f, Mathf.Max(12f, (Screen.height - 240f) / 2f), width, 240f), GUI.skin.box);
+        Rect safe = Screen.safeArea;
+        float scale = Mathf.Min(safe.width / 360f, safe.height / 315f);
+        if (scale <= 0f) return;
+        scale = Mathf.Min(scale, Mathf.Max(1f, Mathf.Min(safe.width, safe.height) / 480f));
+        Matrix4x4 previous = GUI.matrix;
+        GUI.matrix = Matrix4x4.TRS(new Vector3(safe.xMin, Screen.height - safe.yMax, 0),
+            Quaternion.identity, Vector3.one * scale);
+        float width = safe.width / scale;
+        float height = safe.height / scale;
+        if (!paused && !IsGameOver)
+        {
+            string status = "Autoestima: " + Mathf.CeilToInt(totalTime) + " / " + maxTime + "   |   Corações: " + hearts;
+            GUI.Box(new Rect(10, 10, Mathf.Min(290, width - 110), 48),
+                status + (Input.touchSupported ? "\nUse as setas e Pular" : "\nA/D ou setas para mover · Espaço para pular"));
+            if (GUI.Button(new Rect(width - 90, 10, 80, 48), "Pausar")) SetPaused(true);
+            GUI.matrix = previous;
+            return;
+        }
+        float panelWidth = Mathf.Min(360f, width - 24f);
+        GUILayout.BeginArea(new Rect((width - panelWidth) / 2f, (height - 260f) / 2f, panelWidth, 260f), GUI.skin.box);
         GUILayout.Label(IsGameOver ? "Sua luz precisa de cuidado" : "Uma pausa para respirar");
         GUILayout.Label(IsGameOver ? "Você pode tentar de novo. Cada passo conta." : "Continue quando estiver pronta.");
         GUILayout.Space(12);
@@ -86,5 +105,6 @@ public class LightSystem : MonoBehaviour
             SceneManager.LoadScene("Menu");
         }
         GUILayout.EndArea();
+        GUI.matrix = previous;
     }
 }

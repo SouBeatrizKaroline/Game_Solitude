@@ -19,15 +19,79 @@ public class PlayerMovement : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
 
+    // Keep drawing and hit testing in the same safe-area coordinates (top left).
+    private Rect left, right, jump;
+    private int directionFinger = -1;
+
+    void LayoutControls()
+    {
+        Rect safe = Screen.safeArea;
+        float size = Mathf.Min(safe.width * .195f, safe.height * .18f);
+        float margin = size * .24f;
+        float y = Screen.height - safe.yMin - margin - size;
+        left = new Rect(safe.xMin + margin, y, size, size);
+        right = new Rect(left.xMax + margin * .5f, y, size, size);
+        jump = new Rect(safe.xMax - margin - size * 1.2f, y, size * 1.2f, size);
+    }
+
+    void ReadTouches()
+    {
+        LayoutControls();
+        bool steering = false;
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            Touch touch = Input.GetTouch(i);
+            if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
+            Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
+            if (touch.phase == TouchPhase.Began)
+            {
+                if (jump.Contains(point)) lastJumpPressed = Time.time;
+                if (directionFinger < 0 && (left.Contains(point) || right.Contains(point)))
+                    directionFinger = touch.fingerId;
+            }
+            if (directionFinger != touch.fingerId) continue;
+            steering = true;
+            horizontal = left.Contains(point) ? -1f : right.Contains(point) ? 1f : 0f;
+        }
+        if (!steering) directionFinger = -1;
+    }
+
+    void OnGUI()
+    {
+        if (!Input.touchSupported || Time.timeScale == 0f || Event.current.type != EventType.Repaint) return;
+        LayoutControls();
+        Color previous = GUI.color;
+        GUIStyle style = new GUIStyle(GUI.skin.box);
+        style.alignment = TextAnchor.MiddleCenter;
+        style.fontSize = Mathf.RoundToInt(left.width * .28f);
+        GUI.color = horizontal < 0f ? Color.white : new Color(.84f, .88f, 1f, .78f);
+        GUI.Box(left, "‹", style);
+        GUI.color = horizontal > 0f ? Color.white : new Color(.84f, .88f, 1f, .78f);
+        GUI.Box(right, "›", style);
+        GUI.color = new Color(1f, .88f, .74f);
+        GUI.Box(jump, "Pular", style);
+        GUI.color = previous;
+    }
+
+    void ClearInput()
+    {
+        directionFinger = -1;
+        horizontal = 0f;
+        lastJumpPressed = float.NegativeInfinity;
+    }
+
+    void OnDisable() { ClearInput(); lastGrounded = float.NegativeInfinity; }
+    void OnApplicationFocus(bool focused) { if (!focused) ClearInput(); }
+
     void Update()
     {
         if (Time.timeScale == 0f)
         {
-            horizontal = 0f;
-            lastJumpPressed = float.NegativeInfinity;
+            ClearInput();
             return;
         }
         horizontal = Input.GetAxis("Horizontal");
+        if (Input.touchSupported) ReadTouches();
         if (Input.GetButtonDown("Jump")) lastJumpPressed = Time.time;
     }
 

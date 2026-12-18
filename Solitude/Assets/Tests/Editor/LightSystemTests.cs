@@ -75,6 +75,18 @@ public class LightSystemTests
         Assert.AreEqual(30f, Get("intencidade"));
     }
 
+    [Test]
+    public void BackgroundingRequiresAnExplicitResume()
+    {
+        Invoke("OnApplicationPause", true);
+        Invoke("OnApplicationPause", false);
+        Invoke("TakeDamage", 4f);
+        Assert.AreEqual(20f, Get("totalTime"));
+        Assert.AreEqual(0f, Time.timeScale);
+        Invoke("SetPaused", false);
+        Assert.AreEqual(1f, Time.timeScale);
+    }
+
     private void Set(string field, float value) { type.GetField(field).SetValue(system, value); }
     private float Get(string field) { return (float)type.GetField(field).GetValue(system); }
     private void Invoke(string method, params object[] args)
