@@ -57,6 +57,11 @@ public partial class MainMenu
         if (!Mathf.Approximately(light.totalTime, depleted + light.heartRecovery) || heart.gameObject.activeSelf)
             throw new Exception("Coleta de coração duplicada ou ausente.");
         float before = light.totalTime;
+        light.AnimateLamp(.425f);
+        if (light.PulseWeight < .99f || light.totalTime != before)
+            throw new Exception("O brilho da coleta deve atingir o pico sem consumir luz.");
+        light.AnimateLamp(.5f);
+        if (light.PulseWeight != 0f) throw new Exception("O brilho não voltou ao normal.");
         light.TakeDamage(2f);
         if (!Mathf.Approximately(light.totalTime, before - 2f)) throw new Exception("Dano incorreto.");
         light.totalTime = light.maxTime - 1;
@@ -69,6 +74,9 @@ public partial class MainMenu
         light.SendMessage("OnApplicationPause", true);
         light.SendMessage("OnApplicationPause", false);
         float paused = light.totalTime;
+        float glow = light.PulseWeight;
+        light.AnimateLamp(.4f);
+        if (glow != light.PulseWeight) throw new Exception("O brilho avançou durante a pausa.");
         light.TakeDamage(3f);
         if (light.GentlePace) throw new Exception("Perfil novo fora do ritmo normal.");
         light.TogglePace();

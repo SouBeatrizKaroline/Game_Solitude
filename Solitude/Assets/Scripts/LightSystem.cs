@@ -33,6 +33,55 @@ public class LightSystem : MonoBehaviour
     public int Hearts { get { return hearts; } }
     public float Protection { get; private set; }
     private float messageUntil;
+    private float baseIntensity, pulseAge = PulseDuration, pulseStrength;
+    private const float PulseDuration = .85f;
+    private Color baseTint, pulseTint, gaugeTint;
+    private UnityEngine.UI.Graphic gauge;
+    private bool lit;
+
+    // One soft envelope per interaction. Never stack brightness or change the playable range.
+    private void Pulse(Color tint, float strength)
+    {
+        pulseAge = 0f;
+        pulseTint = tint;
+        pulseStrength = strength;
+    }
+
+    internal float PulseWeight
+    {
+        get
+        {
+            if (pulseAge >= PulseDuration) return 0f;
+            float wave = Mathf.Sin(Mathf.PI * pulseAge / PulseDuration);
+            return wave * wave;
+        }
+    }
+
+    internal void AnimateLamp(float seconds)
+    {
+        if (paused || IsGameOver || !lit || seconds <= 0f || pulseAge >= PulseDuration) return;
+        pulseAge = Mathf.Min(PulseDuration, pulseAge + seconds);
+        float weight = PulseWeight;
+        if (lampada != null)
+        {
+            lampada.intensity = baseIntensity * (1f + weight * pulseStrength);
+            lampada.color = Color.Lerp(baseTint, pulseTint, weight * .32f);
+        }
+        if (gauge != null)
+        {
+            Color tint = pulseTint;
+            tint.a = gaugeTint.a;
+            gauge.color = Color.Lerp(gaugeTint, tint, weight * .55f);
+        }
+    }
+
+    private void RestLight()
+    {
+        if (!lit) return;
+        pulseAge = PulseDuration;
+        if (lampada != null) { lampada.intensity = baseIntensity; lampada.color = baseTint; }
+        if (gauge != null) gauge.color = gaugeTint;
+    }
     private string message;
     private const float ProtectionLimit = 5f;
     private Rect lastSafe;
@@ -64,6 +113,10 @@ public class LightSystem : MonoBehaviour
         Time.timeScale = 1f;
         GentlePace = PlayerPrefs.GetInt(PaceKey, 0) == 1;
         maxTime = Mathf.Max(1f, maxTime);
+        if (lampada != null) { baseIntensity = lampada.intensity; baseTint = lampada.color; }
+        if (barra && barra.fillRect) gauge = barra.fillRect.GetComponent<UnityEngine.UI.Graphic>();
+        if (gauge != null) gaugeTint = gauge.color;
+        lit = true;
         if (barra != null) { barra.minValue = 0f; barra.maxValue = maxTime; }
         FitBar();
         Refresh();
@@ -75,6 +128,7 @@ public class LightSystem : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape) && !IsGameOver) SetPaused(!paused);
         if (Input.GetKeyDown(KeyCode.R) && (paused || IsGameOver)) Restart();
         AdvanceLight(Time.deltaTime);
+        AnimateLamp(Time.deltaTime);
     }
 
     // The quieter pace does not slow jumps, enemies or the invulnerability interval.
@@ -92,6 +146,8 @@ public class LightSystem : MonoBehaviour
         float absorbed = Mathf.Min(Protection, amount);
         Protection -= absorbed;
         totalTime -= amount - absorbed;
+        if (absorbed >= amount) Pulse(new Color(.57f, .84f, 1f), .10f);
+        else Pulse(new Color(.98f, .56f, .49f), -.09f);
         Feedback(absorbed >= amount ? "Sua luz protegeu você" :
             absorbed > 0f ? "A proteção suavizou o impacto" : "Procure um coração para se recuperar");
         Refresh();
@@ -105,6 +161,7 @@ public class LightSystem : MonoBehaviour
         if (barra != null) barra.value = currentTime;
         if (totalTime <= 0f)
         {
+            RestLight();
             IsGameOver = true;
             Time.timeScale = 0f;
         }
@@ -129,6 +186,7 @@ public class LightSystem : MonoBehaviour
         float previous = Protection;
         Protection = Mathf.Min(ProtectionLimit, Protection + surplus);
         totalTime += recovered;
+        Pulse(new Color(1f, .82f, .56f), .16f);
         Feedback(Protection > previous ? "Luz extra virou proteção" :
             wasFull ? "Coração guardado" : "Sua luz se fortaleceu");
         Refresh();
@@ -151,7 +209,7 @@ public class LightSystem : MonoBehaviour
     void SetPaused(bool value) { paused = value; Time.timeScale = value ? 0f : 1f; }
     void OnApplicationFocus(bool focused) { if (!focused && !IsGameOver) SetPaused(true); }
     void OnApplicationPause(bool background) { if (background && !IsGameOver) SetPaused(true); }
-    void OnDisable() { Time.timeScale = 1f; }
+    void OnDisable() { RestLight(); Time.timeScale = 1f; }
     void Restart() { Time.timeScale = 1f; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
 
     void OnGUI()
