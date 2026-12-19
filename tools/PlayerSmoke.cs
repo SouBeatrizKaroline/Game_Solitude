@@ -59,6 +59,13 @@ public partial class MainMenu
         float before = light.totalTime;
         light.TakeDamage(2f);
         if (!Mathf.Approximately(light.totalTime, before - 2f)) throw new Exception("Dano incorreto.");
+        light.totalTime = light.maxTime - 1;
+        light.SendMessage("RecoverHeart");
+        if (light.Hearts != 2 || light.Protection != 5f || light.totalTime != light.maxTime)
+            throw new Exception("A sobra do coração não gerou proteção.");
+        light.TakeDamage(3f);
+        if (light.Protection != 2f || light.totalTime != light.maxTime)
+            throw new Exception("A proteção não absorveu o impacto.");
         light.SendMessage("OnApplicationPause", true);
         light.SendMessage("OnApplicationPause", false);
         float paused = light.totalTime;
@@ -66,6 +73,10 @@ public partial class MainMenu
         yield return null;
         if (Time.timeScale != 0 || light.totalTime != paused) throw new Exception("Luz perdida em pausa.");
         light.SendMessage("SetPaused", false);
+        if (light.Protection != 2f) throw new Exception("A pausa gastou a proteção.");
+        light.TakeDamage(4f);
+        if (light.Protection != 0f || light.totalTime != light.maxTime - 2f)
+            throw new Exception("Cálculo incorreto da proteção parcial.");
         light.TakeDamage(1000f);
         if (light.totalTime != 0 || !light.IsGameOver || Time.timeScale != 0)
             throw new Exception("Fim de partida incorreto.");
@@ -88,6 +99,9 @@ public partial class MainMenu
         if (!title || !title.enableAutoSizing || title.rectTransform.anchorMax.y > 1f)
             throw new Exception("Mensagem de vitória fora do painel.");
         var display = FindObjectOfType<SolitudeDisplay>();
+        var summary = (string)typeof(SolitudeDisplay).GetField("journey", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(display);
+        if (string.IsNullOrEmpty(summary) || !summary.Contains("· 0 "))
+            throw new Exception("Resumo da nova partida ausente ou com corações antigos.");
         display.SendMessage("LeaveEnding", "Menu");
         yield return null;
         yield return null;

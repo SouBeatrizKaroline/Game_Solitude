@@ -28,6 +28,9 @@ public class PlayerMovement : MonoBehaviour
     // Keep drawing and hit testing in the same safe-area coordinates (top left).
     private Rect left, right, jump;
     private int directionFinger = -1;
+    private int jumpFinger = -1;
+    private Rect inputArea;
+    private GUIStyle controlStyle;
 
     void LayoutControls()
     {
@@ -43,23 +46,34 @@ public class PlayerMovement : MonoBehaviour
     void ReadTouches()
     {
         LayoutControls();
-        bool steering = false;
+        if (inputArea != Screen.safeArea)
+        {
+            inputArea = Screen.safeArea;
+            directionFinger = jumpFinger = -1;
+        }
+        int steering = -1;
+        bool held = false;
         for (int i = 0; i < Input.touchCount; i++)
         {
             Touch touch = Input.GetTouch(i);
             if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
             Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
-            if (touch.phase == TouchPhase.Began)
+            bool began = touch.phase == TouchPhase.Began;
+            if (began && jump.Contains(point))
             {
-                if (jump.Contains(point)) lastJumpPressed = Time.time;
-                if (directionFinger < 0 && (left.Contains(point) || right.Contains(point)))
-                    directionFinger = touch.fingerId;
+                jumpFinger = touch.fingerId;
+                lastJumpPressed = Time.time;
             }
-            if (directionFinger != touch.fingerId) continue;
-            steering = true;
-            horizontal = left.Contains(point) ? -1f : right.Contains(point) ? 1f : 0f;
+            if (touch.fingerId == jumpFinger) held = true;
+            bool onLeft = left.Contains(point), onRight = right.Contains(point);
+            bool retained = !began && directionFinger == touch.fingerId;
+            if (!retained && (!began || steering >= 0 || !(onLeft || onRight))) continue;
+            steering = touch.fingerId;
+            // The gap between the arrows is a neutral position when sliding a thumb.
+            horizontal = onLeft ? -1f : onRight ? 1f : 0f;
         }
-        if (!steering) directionFinger = -1;
+        directionFinger = steering;
+        if (!held) jumpFinger = -1;
     }
 
     void OnGUI()
@@ -67,27 +81,29 @@ public class PlayerMovement : MonoBehaviour
         if (!Input.touchSupported || Time.timeScale == 0f || Event.current.type != EventType.Repaint) return;
         LayoutControls();
         Color previous = GUI.color;
-        GUIStyle style = new GUIStyle(GUI.skin.box);
+        if (controlStyle == null) controlStyle = new GUIStyle(GUI.skin.box);
+        GUIStyle style = controlStyle;
         style.alignment = TextAnchor.MiddleCenter;
         style.fontSize = Mathf.RoundToInt(left.width * .28f);
         GUI.color = horizontal < 0f ? Color.white : new Color(.84f, .88f, 1f, .78f);
         GUI.Box(left, "‹", style);
         GUI.color = horizontal > 0f ? Color.white : new Color(.84f, .88f, 1f, .78f);
         GUI.Box(right, "›", style);
-        GUI.color = new Color(1f, .88f, .74f);
+        GUI.color = jumpFinger >= 0 ? Color.white : new Color(1f, .88f, .74f);
         GUI.Box(jump, "Pular", style);
         GUI.color = previous;
     }
 
     void ClearInput()
     {
-        directionFinger = -1;
+        directionFinger = jumpFinger = -1;
         horizontal = 0f;
         lastJumpPressed = float.NegativeInfinity;
     }
 
     void OnDisable() { ClearInput(); lastGrounded = float.NegativeInfinity; }
     void OnApplicationFocus(bool focused) { if (!focused) ClearInput(); }
+    void OnApplicationPause(bool paused) { if (paused) ClearInput(); }
 
     void Update()
     {

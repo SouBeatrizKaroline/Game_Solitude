@@ -20,6 +20,11 @@ public class LightSystem : MonoBehaviour
     public bool IsGameOver { get; private set; }
     private bool paused;
     private int hearts;
+    public int Hearts { get { return hearts; } }
+    public float Protection { get; private set; }
+    private float messageUntil;
+    private string message;
+    private const float ProtectionLimit = 5f;
     private Rect lastSafe;
     private int lastHeight;
 
@@ -66,7 +71,12 @@ public class LightSystem : MonoBehaviour
     public void TakeDamage(float amount)
     {
         if (paused || IsGameOver) return;
-        totalTime -= Mathf.Max(0f, amount);
+        if (amount <= 0f) return;
+        float absorbed = Mathf.Min(Protection, amount);
+        Protection -= absorbed;
+        totalTime -= amount - absorbed;
+        Feedback(absorbed >= amount ? "Sua luz protegeu você" :
+            absorbed > 0f ? "A proteção suavizou o impacto" : "Procure um coração para se recuperar");
         Refresh();
     }
 
@@ -89,9 +99,36 @@ public class LightSystem : MonoBehaviour
         // Destroy is deferred; disable now to prevent duplicate collection.
         other.gameObject.SetActive(false);
         Destroy(other.gameObject);
+        RecoverHeart();
+    }
+
+    private void RecoverHeart()
+    {
+        if (paused || IsGameOver) return;
         hearts++;
-        totalTime += Mathf.Max(0f, heartRecovery);
+        float recovered = Mathf.Max(0f, heartRecovery);
+        bool wasFull = totalTime >= maxTime;
+        float surplus = Mathf.Max(0f, recovered - (maxTime - totalTime));
+        float previous = Protection;
+        Protection = Mathf.Min(ProtectionLimit, Protection + surplus);
+        totalTime += recovered;
+        Feedback(Protection > previous ? "Luz extra virou proteção" :
+            wasFull ? "Coração guardado" : "Sua luz se fortaleceu");
         Refresh();
+    }
+
+    private void Feedback(string value)
+    {
+        message = value;
+        messageUntil = Time.time + 1.5f;
+    }
+
+    private string Hint()
+    {
+        if (Time.time < messageUntil) return message;
+        if (totalTime <= 5f) return "Pouca luz · procure um coração";
+        if (Protection > 0f) return "Proteção contra impacto · " + Mathf.CeilToInt(Protection) + " / 5";
+        return Input.touchSupported ? "Use as setas e Pular" : "A/D ou setas para mover · Espaço para pular";
     }
 
     void SetPaused(bool value) { paused = value; Time.timeScale = value ? 0f : 1f; }
@@ -114,7 +151,7 @@ public class LightSystem : MonoBehaviour
         {
             string status = "Autoestima: " + Mathf.CeilToInt(totalTime) + " / " + maxTime + "   |   Corações: " + hearts;
             GUI.Box(new Rect(10, 10, Mathf.Min(290, width - 110), 48),
-                status + (Input.touchSupported ? "\nUse as setas e Pular" : "\nA/D ou setas para mover · Espaço para pular"));
+                status + "\n" + Hint());
             if (GUI.Button(new Rect(width - 90, 10, 80, 48), "Pausar")) SetPaused(true);
             GUI.matrix = previous;
             return;

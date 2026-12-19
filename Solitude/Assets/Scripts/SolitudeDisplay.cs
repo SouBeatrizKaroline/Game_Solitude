@@ -10,6 +10,13 @@ public sealed class SolitudeDisplay : MonoBehaviour
     private Image artwork, backdrop;
     private TMP_Text victory;
     private bool ending;
+    private string journey;
+
+    public static void FinishJourney(int hearts, float light)
+    {
+        Install();
+        instance.journey = "Corações recolhidos · " + hearts + "     Luz restante · " + Mathf.CeilToInt(light);
+    }
     private Rect lastSafe;
     private Vector2Int lastSize;
 
@@ -35,6 +42,7 @@ public sealed class SolitudeDisplay : MonoBehaviour
     {
         if (mode == LoadSceneMode.Additive || (artwork && artwork.gameObject.scene == scene)) return;
         ending = scene.name == "final";
+        if (!ending) journey = null;
         artwork = backdrop = null;
         victory = null;
         if (!ending && scene.name != "Menu") return;
@@ -132,12 +140,13 @@ public sealed class SolitudeDisplay : MonoBehaviour
     {
         if (!ending) return;
         Rect safe = Screen.safeArea;
-        float scale = Mathf.Min(safe.width / 340f, Mathf.Max(1f, safe.height / 600f));
+        float scale = Mathf.Min(safe.height / 230f, Mathf.Min(safe.width / 340f, Mathf.Max(1f, safe.height / 600f)));
         if (scale <= 0f) return;
         var previous = GUI.matrix;
         var tint = GUI.backgroundColor;
         GUI.matrix = Matrix4x4.TRS(new Vector3(safe.center.x, Screen.height - safe.yMin, 0),
             Quaternion.identity, Vector3.one * scale);
+        if (!string.IsNullOrEmpty(journey)) GUI.Box(new Rect(-157, -103, 314, 32), journey);
         GUI.backgroundColor = new Color(.69f, .58f, .85f);
         if (GUI.Button(new Rect(-157, -67, 151, 48), "Jogar de novo")) LeaveEnding("SampleScene");
         if (GUI.Button(new Rect(6, -67, 151, 48), "Voltar ao menu")) LeaveEnding("Menu");

@@ -30,7 +30,9 @@ Capturas da versão original de Solitude, publicada no [itch.io](https://beatriz
 - Indicador de autoestima, corações coletados e controles.
 - Luz e barra limitadas ao intervalo de 0 a 30, com atualização imediata após danos e coleta.
 - Correção do script de patrulha KeeperController: retorno ao ponto A, referências opcionais e pontos fixos no mundo. Esse script não está associado aos prefabs/cenas originais; a correção fica disponível para configurar novas patrulhas.
-- Seis testes de regressão para autoestima, limites, dano e pausa.
+- Se um coração entregar mais luz do que cabe na barra, até cinco pontos da sobra viram proteção contra impactos. O tempo continua passando normalmente.
+- A tela final mostra quantos corações Sol encontrou e quanta luz restou.
+- Oito testes de regressão para autoestima, limites, proteção, dano e pausa.
 
 ## Abrir no Unity Editor
 

@@ -22,7 +22,10 @@ Em **Window → General → Test Runner**, execute **EditMode** com o Unity 2021
 - Iniciar pelo menu e mover com A/D e setas.
 - Pular no chão; encostar em paredes no ar sem ganhar um salto extra.
 - Pular logo após sair da borda e pressionar espaço pouco antes de aterrissar.
-- Coletar um coração: apenas uma contagem e recuperação limitada ao máximo.
+- Coletar um coração e confirmar uma única contagem e recuperação limitada ao máximo.
+- Com 28 pontos de luz, coletar outro coração. A barra deve marcar 30 e a proteção deve chegar a 5. O tempo continua consumindo a barra.
+- Sofrer dois impactos de 3 e 4 pontos após o intervalo de invulnerabilidade. Apenas 2 pontos devem chegar à barra, além do consumo pelo tempo.
+- Verificar a contagem de corações na vitória e iniciar outra partida com o contador zerado.
 - Encostar nos inimigos: receber dano e respeitar o intervalo de proteção.
 - Pausar: tempo, movimento e animações ficam congelados; continuar retoma a partida.
 - Alternar para outra janela: jogo fica pausado até continuar.
