@@ -32,6 +32,10 @@ public partial class MainMenu
     {
         if (!Application.isBatchMode || checking) yield break;
         checking = true;
+        Application.logMessageReceived += (message, trace, type) =>
+        {
+            if (type == LogType.Exception) Application.Quit(1);
+        };
         if (SceneManager.GetActiveScene().name != "Menu") throw new Exception("Menu ausente.");
         transform.SetParent(null, false);
         DontDestroyOnLoad(gameObject);
@@ -44,8 +48,10 @@ public partial class MainMenu
         if (light.IsGameOver || light.totalTime <= 0) throw new Exception("A partida começou sem luz.");
         CheckMovement(FindObjectOfType<PlayerMovement>());
         var heart = GameObject.FindGameObjectWithTag("Heart").GetComponent<Collider2D>();
-        light.TakeDamage(12f);
+        // Sol starts with 10 units of light. Collect while alive and below the cap.
         float depleted = light.totalTime;
+        if (depleted + light.heartRecovery > light.maxTime)
+            throw new Exception("A cena não permite observar uma recuperação completa.");
         light.SendMessage("OnTriggerEnter2D", heart);
         light.SendMessage("OnTriggerEnter2D", heart);
         if (!Mathf.Approximately(light.totalTime, depleted + light.heartRecovery) || heart.gameObject.activeSelf)
@@ -63,6 +69,10 @@ public partial class MainMenu
         light.TakeDamage(1000f);
         if (light.totalTime != 0 || !light.IsGameOver || Time.timeScale != 0)
             throw new Exception("Fim de partida incorreto.");
+        var afterLoss = GameObject.FindGameObjectWithTag("Heart").GetComponent<Collider2D>();
+        light.SendMessage("OnTriggerEnter2D", afterLoss);
+        if (!afterLoss.gameObject.activeSelf || light.totalTime != 0f)
+            throw new Exception("A derrota não bloqueou a coleta.");
         light.SendMessage("Restart");
         yield return null;
         yield return null;
@@ -74,8 +84,8 @@ public partial class MainMenu
         yield return null;
         yield return null;
         if (SceneManager.GetActiveScene().name != "final") throw new Exception("Cena final ausente.");
-        var message = FindObjectOfType<TMPro.TMP_Text>();
-        if (!message || !message.enableAutoSizing || message.rectTransform.anchorMax.y > 1f)
+        var title = FindObjectOfType<TMPro.TMP_Text>();
+        if (!title || !title.enableAutoSizing || title.rectTransform.anchorMax.y > 1f)
             throw new Exception("Mensagem de vitória fora do painel.");
         var display = FindObjectOfType<SolitudeDisplay>();
         display.SendMessage("LeaveEnding", "Menu");

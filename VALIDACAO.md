@@ -1,20 +1,21 @@
 # Roteiro de validação
 
-## Verificação realizada
+## Teste da prévia Windows
 
-- Compilação dos seis scripts de execução contra as bibliotecas Unity da distribuição original: passou.
-- A compilação foi feita fora do Editor; não verifica importação de cenas, renderização ou física em execução.
-- Os arquivos .meta dos scripts existentes foram preservados.
+O [fluxo do GitHub Actions](https://github.com/SouBeatrizKaroline/Game_Solitude/actions/workflows/preview.yml) compila os scripts e abre o player da distribuição original com Direct3D. O teste injeta comandos de movimento, simula a coleta repetida de um coração e verifica dano, pausa, derrota, nova tentativa, saída da fase e retorno ao menu.
 
-## Testes incluídos, pendentes de execução no Unity
+O pacote inclui apenas os scripts do jogo. A compilação de teste usa `tools/PlayerSmoke.cs` temporariamente. A definição `SOLITUDE_PREVIEW` evita que o player antigo procure na cena os cinco campos de ajuste adicionados depois da publicação. Eles usam os valores padrão do código. Ao compilar no Editor, os campos voltam a ser configuráveis pelo Inspector.
 
-No Unity 2021.3.16f1, abra Window > General > Test Runner e execute EditMode:
+## Testes do projeto no Unity Editor
+
+Em **Window → General → Test Runner**, execute **EditMode** com o Unity 2021.3.16f1. A prévia automatizada e o Test Runner cobrem etapas diferentes.
 
 1. Dano atualiza autoestima, intensidade e tempo sem precisar de uma barra ou luz associada.
 2. Dano letal limita autoestima a zero e interrompe o tempo.
 3. Dano negativo não cura.
-4. Pausa bloqueia dano; continuar reativa o tempo e permite dano.
+4. A pausa bloqueia dano. Continuar reativa o tempo e permite dano.
 5. Valores acima do máximo são limitados a 30.
+6. A volta de outro aplicativo exige que a pessoa retome o jogo explicitamente.
 
 ## Teste manual antes de distribuir uma nova build
 
@@ -28,7 +29,9 @@ No Unity 2021.3.16f1, abra Window > General > Test Runner e execute EditMode:
 - Deixar o tempo acabar: tela de derrota, sem movimento ou coleta posterior.
 - Reiniciar pela derrota e pela pausa: tempo volta a correr e a fase recarrega.
 - Voltar ao menu, iniciar outra vez e alcançar o final.
-- Conferir a interface em diferentes resoluções e ausência de erros no Console.
+- Alternar com F11 no menu, durante a partida e após a vitória. Conferir se o título permanece visível e a barra fica abaixo do indicador de autoestima.
+- Verificar em 4:3, 16:9, telas ultralargas e telas com recortes se a mensagem de vitória cabe na área visível e os dois botões respondem.
+- Na vitória, testar R e Esc em partidas separadas. Repetir o percurso com toque. Conferir se o Console permanece sem erros.
 
 ## Patrulha opcional
 
