@@ -8,6 +8,7 @@ on:
       - '.github/workflows/preview.yml'
       - 'tools/Build-Preview.ps1'
       - 'tools/PlayerSmoke.cs'
+      - 'tools/Validate-Unity.ps1'
       - 'Solitude/Assets/**/*.cs'
 
 permissions:
@@ -22,6 +23,11 @@ jobs:
         with:
           persist-credentials: false
           lfs: true
+      - name: Conferir a sintaxe do script do Editor
+        shell: pwsh
+        run: |
+          $script = Get-Content -Raw ./tools/Validate-Unity.ps1
+          [void][scriptblock]::Create($script)
       - name: Compilar e testar o jogo no player Mono
         shell: pwsh
         run: ./tools/Build-Preview.ps1

@@ -9,6 +9,7 @@ public class Youwin : MonoBehaviour
     {
         if(other.CompareTag("Player") && Time.timeScale > 0f)
         {
+            SolitudeDisplay.Install();
             Time.timeScale = 1f;
             SceneManager.LoadScene("final");
         }

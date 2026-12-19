@@ -20,20 +20,42 @@ public class LightSystem : MonoBehaviour
     public bool IsGameOver { get; private set; }
     private bool paused;
     private int hearts;
+    private Rect lastSafe;
+    private int lastHeight;
+
+    private static float HudScale(Rect safe)
+    {
+        float fit = Mathf.Min(safe.width / 360f, safe.height / 315f);
+        return Mathf.Min(fit, Mathf.Max(1f, Mathf.Min(safe.width, safe.height) / 480f));
+    }
+
+    private void FitBar()
+    {
+        if (!barra) return;
+        Rect safe = Screen.safeArea;
+        if (lastSafe == safe && lastHeight == Screen.height) return;
+        lastSafe = safe;
+        lastHeight = Screen.height;
+        float scale = HudScale(safe);
+        var rect = (RectTransform)barra.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(safe.xMin + 10f * scale, safe.yMax - Screen.height - 58f * scale);
+        rect.sizeDelta = new Vector2(Mathf.Min(290f * scale, safe.width - 110f * scale), 28f * scale);
+        barra.interactable = false;
+    }
 
     void Start()
     {
         Time.timeScale = 1f;
         maxTime = Mathf.Max(1f, maxTime);
         if (barra != null) { barra.minValue = 0f; barra.maxValue = maxTime; }
+        FitBar();
         Refresh();
     }
 
     void Update()
     {
-#if UNITY_STANDALONE && !UNITY_EDITOR
-        MainMenu.CheckDisplayKey();
-#endif
+        FitBar();
         if (Input.GetKeyDown(KeyCode.Escape) && !IsGameOver) SetPaused(!paused);
         if (Input.GetKeyDown(KeyCode.R) && (paused || IsGameOver)) Restart();
         if (paused || IsGameOver) return;
@@ -81,9 +103,8 @@ public class LightSystem : MonoBehaviour
     void OnGUI()
     {
         Rect safe = Screen.safeArea;
-        float scale = Mathf.Min(safe.width / 360f, safe.height / 315f);
+        float scale = HudScale(safe);
         if (scale <= 0f) return;
-        scale = Mathf.Min(scale, Mathf.Max(1f, Mathf.Min(safe.width, safe.height) / 480f));
         Matrix4x4 previous = GUI.matrix;
         GUI.matrix = Matrix4x4.TRS(new Vector3(safe.xMin, Screen.height - safe.yMax, 0),
             Quaternion.identity, Vector3.one * scale);

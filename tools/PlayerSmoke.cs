@@ -1,16 +1,40 @@
 // Compiled only into the disposable smoke-test player on an isolated Windows runner.
 using System;
 using System.Collections;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public partial class MainMenu
 {
+    private static bool checking;
+
+    private static void CheckMovement(PlayerMovement motor)
+    {
+        var body = motor.GetComponent<Rigidbody2D>();
+        var fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        var type = typeof(PlayerMovement);
+        var original = body.velocity;
+        type.GetField("horizontal", fields).SetValue(motor, 1f);
+        type.GetField("lastGrounded", fields).SetValue(motor, Time.time - .04f);
+        type.GetField("lastJumpPressed", fields).SetValue(motor, Time.time);
+        motor.SendMessage("FixedUpdate");
+        if (body.velocity.x <= 0f || body.velocity.y <= 0f)
+            throw new Exception("Movimento ou salto na borda falhou.");
+        float rising = body.velocity.y;
+        type.GetField("lastJumpPressed", fields).SetValue(motor, Time.time);
+        motor.SendMessage("FixedUpdate");
+        if (body.velocity.y != rising) throw new Exception("Salto duplo indevido.");
+        body.velocity = original;
+    }
+
     private IEnumerator Start()
     {
-        if (!Application.isBatchMode) yield break;
+        if (!Application.isBatchMode || checking) yield break;
+        checking = true;
         if (SceneManager.GetActiveScene().name != "Menu") throw new Exception("Menu ausente.");
-        DontDestroyOnLoad(transform.root.gameObject);
+        transform.SetParent(null, false);
+        DontDestroyOnLoad(gameObject);
         PlayGame();
         yield return null;
         yield return null;
@@ -18,6 +42,14 @@ public partial class MainMenu
         if (SceneManager.GetActiveScene().name != "SampleScene" || !light || !FindObjectOfType<PlayerMovement>())
             throw new Exception("A fase não carregou os componentes de Sol.");
         if (light.IsGameOver || light.totalTime <= 0) throw new Exception("A partida começou sem luz.");
+        CheckMovement(FindObjectOfType<PlayerMovement>());
+        var heart = GameObject.FindGameObjectWithTag("Heart").GetComponent<Collider2D>();
+        light.TakeDamage(12f);
+        float depleted = light.totalTime;
+        light.SendMessage("OnTriggerEnter2D", heart);
+        light.SendMessage("OnTriggerEnter2D", heart);
+        if (!Mathf.Approximately(light.totalTime, depleted + light.heartRecovery) || heart.gameObject.activeSelf)
+            throw new Exception("Coleta de coração duplicada ou ausente.");
         float before = light.totalTime;
         light.TakeDamage(2f);
         if (!Mathf.Approximately(light.totalTime, before - 2f)) throw new Exception("Dano incorreto.");
@@ -31,12 +63,27 @@ public partial class MainMenu
         light.TakeDamage(1000f);
         if (light.totalTime != 0 || !light.IsGameOver || Time.timeScale != 0)
             throw new Exception("Fim de partida incorreto.");
-        Time.timeScale = 1;
-        SceneManager.LoadScene("final");
+        light.SendMessage("Restart");
+        yield return null;
+        yield return null;
+        if (Time.timeScale != 1 || !FindObjectOfType<LightSystem>() || FindObjectOfType<LightSystem>().IsGameOver)
+            throw new Exception("A nova tentativa não restaurou a luz.");
+        var exit = FindObjectOfType<Youwin>();
+        var player = GameObject.FindGameObjectWithTag("Player");
+        exit.SendMessage("OnTriggerEnter2D", player.GetComponent<Collider2D>());
         yield return null;
         yield return null;
         if (SceneManager.GetActiveScene().name != "final") throw new Exception("Cena final ausente.");
-        Debug.Log("PLAYER_CHECK_OK Menu, movimento, luz, pausa, dano, derrota e carregamento da cena final");
+        var message = FindObjectOfType<TMPro.TMP_Text>();
+        if (!message || !message.enableAutoSizing || message.rectTransform.anchorMax.y > 1f)
+            throw new Exception("Mensagem de vitória fora do painel.");
+        var display = FindObjectOfType<SolitudeDisplay>();
+        display.SendMessage("LeaveEnding", "Menu");
+        yield return null;
+        yield return null;
+        if (SceneManager.GetActiveScene().name != "Menu" || FindObjectsOfType<SolitudeDisplay>().Length != 1)
+            throw new Exception("Falha ao voltar ao menu.");
+        Debug.Log("PLAYER_CHECK_OK Menu, movimento, salto, coração, pausa, dano, derrota, reinício, vitória e volta ao menu");
         Application.Quit(0);
     }
 }
