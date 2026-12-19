@@ -38,6 +38,7 @@ function Test-Project {
         'LightSystemTests.BackgroundingRequiresAnExplicitResume'
         'LightSystemTests.SurplusAbsorbsOnlyImpactsAndHasALimit'
         'LightSystemTests.SmallSurplusIsNotRoundedUp'
+        'LightSystemTests.GentlePaceOnlyChangesPassiveDrain'
     )
     foreach ($test in $required) {
         if ($test -notin $passed) { throw "Teste obrigatório ausente ou pendente em $xml - $test" }

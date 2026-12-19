@@ -32,7 +32,8 @@ Capturas da versão original de Solitude, publicada no [itch.io](https://beatriz
 - Correção do script de patrulha KeeperController: retorno ao ponto A, referências opcionais e pontos fixos no mundo. Esse script não está associado aos prefabs/cenas originais; a correção fica disponível para configurar novas patrulhas.
 - Se um coração entregar mais luz do que cabe na barra, até cinco pontos da sobra viram proteção contra impactos. O tempo continua passando normalmente.
 - A tela final mostra quantos corações Sol encontrou e quanta luz restou.
-- Oito testes de regressão para autoestima, limites, proteção, dano e pausa.
+- **Ritmo tranquilo** fica disponível na pausa e na tela de nova tentativa. O consumo de luz pelo tempo cai pela metade. Saltos, velocidade, dano e proteção mantêm o ritmo original. O jogo lembra a escolha no aparelho.
+- Nove testes de regressão para autoestima, limites, proteção, dano e pausa.
 
 ## Abrir no Unity Editor
 

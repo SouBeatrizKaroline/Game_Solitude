@@ -19,6 +19,16 @@ public class LightSystem : MonoBehaviour
     [Min(0f)] public float heartRecovery = 10f;
     public bool IsGameOver { get; private set; }
     private bool paused;
+    private const string PaceKey = "solitude.gentle";
+    internal bool GentlePace { get; set; }
+
+    internal void TogglePace()
+    {
+        if (!paused && !IsGameOver) return;
+        GentlePace = !GentlePace;
+        PlayerPrefs.SetInt(PaceKey, GentlePace ? 1 : 0);
+        PlayerPrefs.Save();
+    }
     private int hearts;
     public int Hearts { get { return hearts; } }
     public float Protection { get; private set; }
@@ -52,6 +62,7 @@ public class LightSystem : MonoBehaviour
     void Start()
     {
         Time.timeScale = 1f;
+        GentlePace = PlayerPrefs.GetInt(PaceKey, 0) == 1;
         maxTime = Mathf.Max(1f, maxTime);
         if (barra != null) { barra.minValue = 0f; barra.maxValue = maxTime; }
         FitBar();
@@ -63,8 +74,14 @@ public class LightSystem : MonoBehaviour
         FitBar();
         if (Input.GetKeyDown(KeyCode.Escape) && !IsGameOver) SetPaused(!paused);
         if (Input.GetKeyDown(KeyCode.R) && (paused || IsGameOver)) Restart();
-        if (paused || IsGameOver) return;
-        totalTime -= Time.deltaTime;
+        AdvanceLight(Time.deltaTime);
+    }
+
+    // The quieter pace does not slow jumps, enemies or the invulnerability interval.
+    internal void AdvanceLight(float elapsed)
+    {
+        if (paused || IsGameOver || !(elapsed > 0f) || float.IsInfinity(elapsed)) return;
+        totalTime -= elapsed * (GentlePace ? .5f : 1f);
         Refresh();
     }
 
@@ -149,7 +166,7 @@ public class LightSystem : MonoBehaviour
         float height = safe.height / scale;
         if (!paused && !IsGameOver)
         {
-            string status = "Autoestima: " + Mathf.CeilToInt(totalTime) + " / " + maxTime + "   |   Corações: " + hearts;
+            string status = (GentlePace ? "Luz · ½ ritmo  " : "Autoestima: ") + Mathf.CeilToInt(totalTime) + " / " + maxTime + "   |   Corações: " + hearts;
             GUI.Box(new Rect(10, 10, Mathf.Min(290, width - 110), 48),
                 status + "\n" + Hint());
             if (GUI.Button(new Rect(width - 90, 10, 80, 48), "Pausar")) SetPaused(true);
@@ -157,13 +174,15 @@ public class LightSystem : MonoBehaviour
             return;
         }
         float panelWidth = Mathf.Min(360f, width - 24f);
-        GUILayout.BeginArea(new Rect((width - panelWidth) / 2f, (height - 260f) / 2f, panelWidth, 260f), GUI.skin.box);
+        GUILayout.BeginArea(new Rect((width - panelWidth) / 2f, (height - 290f) / 2f, panelWidth, 290f), GUI.skin.box);
         GUILayout.Label(IsGameOver ? "Sua luz precisa de cuidado" : "Uma pausa para respirar");
         GUILayout.Label(IsGameOver ? "Você pode tentar de novo. Cada passo conta." : "Continue quando estiver pronta.");
-        GUILayout.Space(12);
-        if (!IsGameOver && GUILayout.Button("Continuar", GUILayout.Height(36))) SetPaused(false);
-        if (GUILayout.Button("Tentar novamente (R)", GUILayout.Height(36))) Restart();
-        if (GUILayout.Button("Voltar ao menu", GUILayout.Height(36)))
+        GUILayout.Space(4);
+        if (GUILayout.Button(GentlePace ? "Ritmo tranquilo · voltar ao normal" :
+            "Usar ritmo tranquilo · luz dura o dobro", GUILayout.Height(40))) TogglePace();
+        if (!IsGameOver && GUILayout.Button("Continuar", GUILayout.Height(40))) SetPaused(false);
+        if (GUILayout.Button("Tentar novamente (R)", GUILayout.Height(40))) Restart();
+        if (GUILayout.Button("Voltar ao menu", GUILayout.Height(40)))
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene("Menu");

@@ -113,6 +113,24 @@ public class LightSystemTests
         Assert.AreEqual(29.25f, Get("totalTime"));
     }
 
+    [Test]
+    public void GentlePaceOnlyChangesPassiveDrain()
+    {
+        var pace = type.GetProperty("GentlePace", BindingFlags.Instance | BindingFlags.NonPublic);
+        pace.SetValue(system, true, null);
+        Invoke("AdvanceLight", 4f);
+        Assert.AreEqual(18f, Get("totalTime"));
+        Invoke("TakeDamage", 3f);
+        Assert.AreEqual(15f, Get("totalTime"));
+        Invoke("SetPaused", true);
+        Invoke("AdvanceLight", 20f);
+        Invoke("SetPaused", false);
+        Assert.AreEqual(15f, Get("totalTime"));
+        pace.SetValue(system, false, null);
+        Invoke("AdvanceLight", 4f);
+        Assert.AreEqual(11f, Get("totalTime"));
+    }
+
     private void Set(string field, float value) { type.GetField(field).SetValue(system, value); }
     private float Get(string field) { return (float)type.GetField(field).GetValue(system); }
     private void Invoke(string method, params object[] args)

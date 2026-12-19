@@ -17,6 +17,10 @@ Em **Window → General → Test Runner**, execute **EditMode** com o Unity 2021
 5. Valores acima do máximo são limitados a 30.
 6. A volta de outro aplicativo exige que a pessoa retome o jogo explicitamente.
 
+7. A proteção absorve impactos até o limite de cinco pontos.
+8. A proteção conserva as frações de luz.
+9. O ritmo tranquilo reduz pela metade apenas o consumo ao longo do tempo.
+
 ## Teste manual antes de distribuir uma nova build
 
 - Iniciar pelo menu e mover com A/D e setas.

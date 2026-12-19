@@ -70,6 +70,9 @@ public partial class MainMenu
         light.SendMessage("OnApplicationPause", false);
         float paused = light.totalTime;
         light.TakeDamage(3f);
+        if (light.GentlePace) throw new Exception("Perfil novo fora do ritmo normal.");
+        light.TogglePace();
+        light.AdvanceLight(4f);
         yield return null;
         if (Time.timeScale != 0 || light.totalTime != paused) throw new Exception("Luz perdida em pausa.");
         light.SendMessage("SetPaused", false);
@@ -77,6 +80,10 @@ public partial class MainMenu
         light.TakeDamage(4f);
         if (light.Protection != 0f || light.totalTime != light.maxTime - 2f)
             throw new Exception("Cálculo incorreto da proteção parcial.");
+        light.TogglePace();
+        light.AdvanceLight(4f);
+        if (!light.GentlePace || light.totalTime != light.maxTime - 4f || Time.timeScale != 1f)
+            throw new Exception("Ritmo tranquilo alterou o dano ou a física.");
         light.TakeDamage(1000f);
         if (light.totalTime != 0 || !light.IsGameOver || Time.timeScale != 0)
             throw new Exception("Fim de partida incorreto.");
@@ -89,6 +96,14 @@ public partial class MainMenu
         yield return null;
         if (Time.timeScale != 1 || !FindObjectOfType<LightSystem>() || FindObjectOfType<LightSystem>().IsGameOver)
             throw new Exception("A nova tentativa não restaurou a luz.");
+        light = FindObjectOfType<LightSystem>();
+        if (!light.GentlePace) throw new Exception("Preferência de ritmo perdida ao tentar de novo.");
+        light.SendMessage("SetPaused", true);
+        light.TogglePace();
+        light.SendMessage("SetPaused", false);
+        float lit = light.totalTime;
+        light.AdvanceLight(2f);
+        if (!Mathf.Approximately(light.totalTime, lit - 2f)) throw new Exception("Ritmo normal não restaurado.");
         var exit = FindObjectOfType<Youwin>();
         var player = GameObject.FindGameObjectWithTag("Player");
         exit.SendMessage("OnTriggerEnter2D", player.GetComponent<Collider2D>());
@@ -107,7 +122,7 @@ public partial class MainMenu
         yield return null;
         if (SceneManager.GetActiveScene().name != "Menu" || FindObjectsOfType<SolitudeDisplay>().Length != 1)
             throw new Exception("Falha ao voltar ao menu.");
-        Debug.Log("PLAYER_CHECK_OK Menu, movimento, salto, coração, pausa, dano, derrota, reinício, vitória e volta ao menu");
+        Debug.Log("PLAYER_CHECK_OK Menu, movimento, salto, coração, pausa, dois ritmos de luz, dano, derrota, reinício, vitória e volta ao menu");
         Application.Quit(0);
     }
 }
