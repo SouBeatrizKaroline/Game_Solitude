@@ -5,7 +5,13 @@ public class PlayerMovement : MonoBehaviour
 {
     public float moveSpeed = 5f;
     public float jumpForce = 5f;
+#if SOLITUDE_PREVIEW
+    [System.NonSerialized]
+#endif
     [Min(0f)] public float coyoteTime = 0.12f;
+#if SOLITUDE_PREVIEW
+    [System.NonSerialized]
+#endif
     [Min(0f)] public float jumpBuffer = 0.12f;
     private Rigidbody2D rb;
     private readonly ContactPoint2D[] contacts = new ContactPoint2D[16];

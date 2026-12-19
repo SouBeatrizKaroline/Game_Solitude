@@ -21,7 +21,8 @@ $assets = Join-Path $repo 'Solitude/Assets'
 $files = @(Get-ChildItem $assets -Recurse -Filter *.cs -File | Where-Object {
     $_.FullName -notmatch '[\\/](Editor|Tests|Plugins|SREditor)[\\/]'
 } | ForEach-Object FullName)
-$symbols = 'UNITY_STANDALONE,UNITY_STANDALONE_WIN,UNITY_64,UNITY_5_3_OR_NEWER,ENABLE_MONO,ENABLE_LEGACY_INPUT_MANAGER,UNITY_2021_3_OR_NEWER,UNITY_2021_3'
+# Match the original binary scene layout. New tuning fields retain their code defaults.
+$symbols = 'SOLITUDE_PREVIEW,UNITY_STANDALONE,UNITY_STANDALONE_WIN,UNITY_64,UNITY_5_3_OR_NEWER,ENABLE_MONO,ENABLE_LEGACY_INPUT_MANAGER,UNITY_2021_3_OR_NEWER,UNITY_2021_3'
 $csc = Join-Path (Split-Path (Get-Command dotnet).Source) "sdk/$(dotnet --version)/Roslyn/bincore/csc.dll"
 Write-Host "Compilando $($files.Count) fontes de $name com $($references.Count) referências."
 function Build-Scripts([string[]]$Sources) {

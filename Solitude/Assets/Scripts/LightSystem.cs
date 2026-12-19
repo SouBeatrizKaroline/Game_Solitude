@@ -9,7 +9,13 @@ public class LightSystem : MonoBehaviour
     public float totalTime;
     public float currentTime;
     public Slider barra;
+#if SOLITUDE_PREVIEW
+    [System.NonSerialized]
+#endif
     [Min(1f)] public float maxTime = 30f;
+#if SOLITUDE_PREVIEW
+    [System.NonSerialized]
+#endif
     [Min(0f)] public float heartRecovery = 10f;
     public bool IsGameOver { get; private set; }
     private bool paused;
