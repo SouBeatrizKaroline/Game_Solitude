@@ -142,7 +142,7 @@ public class LightSystem : MonoBehaviour
     public void TakeDamage(float amount)
     {
         if (paused || IsGameOver) return;
-        if (amount <= 0f) return;
+        if (!(amount > 0f) || float.IsInfinity(amount)) return;
         float absorbed = Mathf.Min(Protection, amount);
         Protection -= absorbed;
         totalTime -= amount - absorbed;
@@ -206,7 +206,16 @@ public class LightSystem : MonoBehaviour
         return Input.touchSupported ? "Use as setas e Pular" : "A/D ou setas para mover · Espaço para pular";
     }
 
-    void SetPaused(bool value) { paused = value; Time.timeScale = value ? 0f : 1f; }
+    void SetPaused(bool value)
+    {
+        if (value)
+        {
+            var motor = GetComponent<PlayerMovement>();
+            if (motor != null) motor.ClearInput();
+        }
+        paused = value;
+        Time.timeScale = value ? 0f : 1f;
+    }
     void OnApplicationFocus(bool focused) { if (!focused && !IsGameOver) SetPaused(true); }
     void OnApplicationPause(bool background) { if (background && !IsGameOver) SetPaused(true); }
     void OnDisable() { RestLight(); Time.timeScale = 1f; }

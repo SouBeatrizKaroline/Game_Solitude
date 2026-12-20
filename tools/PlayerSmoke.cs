@@ -25,6 +25,9 @@ public partial class MainMenu
         type.GetField("lastJumpPressed", fields).SetValue(motor, Time.time);
         motor.SendMessage("FixedUpdate");
         if (body.velocity.y != rising) throw new Exception("Salto duplo indevido.");
+        motor.ClearInput();
+        if (motor.ReadAxis(1f) != 0f || motor.ReadAxis(-.5f) != 0f || motor.ReadAxis(.03f) != 0f ||
+            motor.ReadAxis(-.35f) != -.35f) throw new Exception("O controle não voltou ao centro após a pausa.");
         body.velocity = original;
     }
 
@@ -62,6 +65,9 @@ public partial class MainMenu
             throw new Exception("O brilho da coleta deve atingir o pico sem consumir luz.");
         light.AnimateLamp(.5f);
         if (light.PulseWeight != 0f) throw new Exception("O brilho não voltou ao normal.");
+        light.TakeDamage(float.NaN);
+        light.TakeDamage(float.PositiveInfinity);
+        if (light.totalTime != before || light.IsGameOver) throw new Exception("Dano inválido corrompeu a partida.");
         light.TakeDamage(2f);
         if (!Mathf.Approximately(light.totalTime, before - 2f)) throw new Exception("Dano incorreto.");
         light.totalTime = light.maxTime - 1;

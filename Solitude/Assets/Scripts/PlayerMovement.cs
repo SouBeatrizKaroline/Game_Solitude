@@ -16,6 +16,12 @@ public class PlayerMovement : MonoBehaviour
     private Rigidbody2D rb;
     private readonly ContactPoint2D[] contacts = new ContactPoint2D[16];
     private float horizontal;
+    private bool requireNeutral;
+    internal float ReadAxis(float raw)
+    {
+        if (Mathf.Abs(raw) <= .12f) { requireNeutral = false; return 0f; }
+        return requireNeutral ? 0f : raw;
+    }
     private float lastGrounded = float.NegativeInfinity;
     private float lastJumpPressed = float.NegativeInfinity;
 
@@ -94,9 +100,10 @@ public class PlayerMovement : MonoBehaviour
         GUI.color = previous;
     }
 
-    void ClearInput()
+    internal void ClearInput()
     {
         directionFinger = jumpFinger = -1;
+        requireNeutral = true;
         horizontal = 0f;
         lastJumpPressed = float.NegativeInfinity;
     }
@@ -112,7 +119,7 @@ public class PlayerMovement : MonoBehaviour
             ClearInput();
             return;
         }
-        horizontal = Input.GetAxis("Horizontal");
+        horizontal = ReadAxis(Input.GetAxisRaw("Horizontal"));
         if (Input.touchSupported) ReadTouches();
         if (Input.GetButtonDown("Jump")) lastJumpPressed = Time.time;
     }
