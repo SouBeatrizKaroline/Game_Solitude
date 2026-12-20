@@ -36,6 +36,24 @@ public class PlayerMovement : MonoBehaviour
     private int directionFinger = -1;
     private int jumpFinger = -1;
     private Rect inputArea;
+    private bool touchJumpQueued;
+
+    internal void CheckInputArea(Rect area)
+    {
+        if (inputArea == area) return;
+        inputArea = area;
+        if (directionFinger >= 0) horizontal = 0f;
+        directionFinger = jumpFinger = -1;
+        // A finger can have lifted while its buffered jump is still waiting for a landing.
+        if (touchJumpQueued) lastJumpPressed = float.NegativeInfinity;
+        touchJumpQueued = false;
+    }
+
+    internal void QueueJump(bool fromTouch)
+    {
+        lastJumpPressed = Time.time;
+        touchJumpQueued = fromTouch;
+    }
     private GUIStyle controlStyle;
 
     void LayoutControls()
@@ -52,11 +70,7 @@ public class PlayerMovement : MonoBehaviour
     void ReadTouches()
     {
         LayoutControls();
-        if (inputArea != Screen.safeArea)
-        {
-            inputArea = Screen.safeArea;
-            directionFinger = jumpFinger = -1;
-        }
+        CheckInputArea(Screen.safeArea);
         int steering = -1;
         bool held = false;
         for (int i = 0; i < Input.touchCount; i++)
@@ -68,7 +82,7 @@ public class PlayerMovement : MonoBehaviour
             if (began && jump.Contains(point))
             {
                 jumpFinger = touch.fingerId;
-                lastJumpPressed = Time.time;
+                QueueJump(true);
             }
             if (touch.fingerId == jumpFinger) held = true;
             bool onLeft = left.Contains(point), onRight = right.Contains(point);
@@ -103,6 +117,7 @@ public class PlayerMovement : MonoBehaviour
     internal void ClearInput()
     {
         directionFinger = jumpFinger = -1;
+        touchJumpQueued = false;
         requireNeutral = true;
         horizontal = 0f;
         lastJumpPressed = float.NegativeInfinity;
@@ -121,11 +136,12 @@ public class PlayerMovement : MonoBehaviour
         }
         horizontal = ReadAxis(Input.GetAxisRaw("Horizontal"));
         if (Input.touchSupported) ReadTouches();
-        if (Input.GetButtonDown("Jump")) lastJumpPressed = Time.time;
+        if (Input.GetButtonDown("Jump")) QueueJump(false);
     }
 
     void FixedUpdate()
     {
+        if (Input.touchSupported) CheckInputArea(Screen.safeArea);
         // Upward contact normals distinguish floors from walls and our own colliders.
         int count = rb.GetContacts(contacts);
         if (rb.velocity.y <= 0.1f)
@@ -137,6 +153,7 @@ public class PlayerMovement : MonoBehaviour
         {
             rb.velocity = new Vector2(rb.velocity.x, 0f);
             rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+            touchJumpQueued = false;
             lastJumpPressed = lastGrounded = float.NegativeInfinity;
         }
     }

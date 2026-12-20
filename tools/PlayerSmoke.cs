@@ -25,6 +25,17 @@ public partial class MainMenu
         type.GetField("lastJumpPressed", fields).SetValue(motor, Time.time);
         motor.SendMessage("FixedUpdate");
         if (body.velocity.y != rising) throw new Exception("Salto duplo indevido.");
+        var pending = type.GetField("lastJumpPressed", fields);
+        var portrait = new Rect(0, 0, 390, 844);
+        motor.CheckInputArea(portrait);
+        motor.QueueJump(true);
+        motor.CheckInputArea(portrait);
+        if ((float)pending.GetValue(motor) != Time.time) throw new Exception("Área estável cancelou salto de toque.");
+        motor.CheckInputArea(new Rect(0, 0, 844, 390));
+        if (!float.IsNegativeInfinity((float)pending.GetValue(motor))) throw new Exception("Salto antigo sobreviveu à rotação.");
+        motor.QueueJump(false);
+        motor.CheckInputArea(portrait);
+        if ((float)pending.GetValue(motor) != Time.time) throw new Exception("A rotação cancelou um salto de teclado.");
         motor.ClearInput();
         if (motor.ReadAxis(1f) != 0f || motor.ReadAxis(-.5f) != 0f || motor.ReadAxis(.03f) != 0f ||
             motor.ReadAxis(-.35f) != -.35f) throw new Exception("O controle não voltou ao centro após a pausa.");
